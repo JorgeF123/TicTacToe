@@ -1,5 +1,3 @@
-package day14_TicTacToe;
-
 import java.util.Scanner;
 import java.util.Random;
 
@@ -107,19 +105,12 @@ public class TicTacToe {
         "Calculating my next move...",
         "I’ve got a good one...",
         "Rolling the dice on this move..."
-    };
-    // Pick a random message
-    int msgIndex = random.nextInt(botMessages.length);
-    System.out.println(botMessages[msgIndex]);
-    System.out.println();
-
-        boolean attemptMove = false;
-        while(!attemptMove){
-            byte num = (byte)(random.nextInt(9) + 1);   // Random 1–9
-            byte[] botRC = mapToBoard(num);             // Convert to row/col
-            attemptMove = placeMove(b, botRC[0], botRC[1], 'O');    // Place 'O'
-
-        }
+        };
+        // Pick a random message
+        int msgIndex = random.nextInt(botMessages.length);
+        System.out.println(botMessages[msgIndex]);
+        System.out.println();
+        bestBotMove(b);
     }
     // Map 1–9 index to (row, col) coordinates
     public static byte[] mapToBoard(byte choice){
@@ -180,4 +171,102 @@ public class TicTacToe {
         } 
         return true;
     } 
+
+    /*
+    * These three functions work together to create the AI's decision making system.
+    *
+    * 1. bestBotMove() Main controller for the AI. It tests every empty cell and uses
+    *    the minimax algorithm to find which move leads to the best final result for O.
+    *    It remembers the highest-scoring move and returns that index as the best spot.
+    *    Once found, the AI places its final 'O' there. If that cell is already occupied,
+    *    the placeMove() method handles it and forces the AI to try again.
+
+    * 2. evaluate() Scores the current board state. It checks if either side has already
+    *    won and returns +10 if O (the AI) wins, -10 if X (the AI pretending to be the user) wins,
+    *    or 0 if there’s no winner yet.
+    *
+    * 3. minimax() The actual thinking process. The AI simulates entire games in its head,
+    *    switching roles between O and X to predict every possible future outcome.
+    *    By playing both sides, the AI can calculate which move gives it the best overall outcome
+    *    before it places a real mark on the board.
+    */
+    public static void bestBotMove(char[][] b) {
+        int bestScore = Integer.MIN_VALUE;  // Start with the lowest possible score
+        int br = -1, bc = -1;               // To store the best row and column positions
+
+        for(int r = 0;r <= 4; r += 2){
+            for(int c = 0; c <= 4; c += 2){
+                if (b[r][c] == ' ') {       // only test empty spots
+                    b[r][c] = 'O';          // AI places 'O' here
+                    
+                    // simulate the game assuming player (X) moves next
+                    int score = minimax(b, 0, false);
+                    
+                    b[r][c] = ' ';          // undo the move
+
+                    // keep the best-scoring move
+                    if (score > bestScore) {
+                    bestScore = score;
+                    br = r;
+                    bc = c;
+                    }
+                }
+            }
+        }
+        b[br][bc] = 'O'; // place the final chosen move on the board
+    }
+      
+    public static int evaluate(char[][] b){
+        if(winner(b, 'O')){
+            return 10;  // AI wins
+        } else if(winner(b, 'X')){
+            return -10; // AI (playing as user) wins
+        } else {
+            return 0;    // No winner yet 
+        }
+    }
+    
+    public static int minimax(char[][] b, int depth, boolean isMax) {
+        int score = evaluate(b);
+        // Stop conditions/base cases 
+        if(score == 10){
+            return score - depth;   // If O wins, return a high score.
+        } else if(score == -10){
+            return score + depth;   // If X wins, return a low score.
+        } else if(isBoardFull(b)){  // If the board is full it is a tie.
+            return 0;
+        }
+
+        
+        if(isMax){
+            int best = Integer.MIN_VALUE; // Start with the lowest possible score.
+            for(int r = 0;r <= 4; r += 2){
+                for(int c = 0; c <= 4; c += 2){
+                    if(b[r][c] == ' '){       // only test empty spots
+                        b[r][c] = 'O';          // AI places 'O' here
+                        // Call minimax again to see what happens next if the player moves.
+                        best = Math.max(best, minimax(b, depth + 1, false));
+                        b[r][c] = ' ';
+                    }
+                }
+            }
+            // Return the best score found for the AI (highest value).
+            return best;
+
+        } else {
+            int best = Integer.MAX_VALUE; // Start with the highest possible score.
+            for (int r = 0; r < b.length; r += 2) {
+                for (int c = 0; c < b[r].length; c += 2) {
+                    if (b[r][c] == ' ') {
+                        b[r][c] = 'X';
+                        // Call minimax again to see what the AI would do next.
+                        best = Math.min(best, minimax(b, depth + 1, true));
+                        b[r][c] = ' ';
+                    }
+                }
+            }
+            // Return the lowest score found (worst outcome for the AI).
+            return best;
+        }       
+    }
 }

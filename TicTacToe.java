@@ -255,8 +255,8 @@ public class TicTacToe {
 
         } else {
             int best = Integer.MAX_VALUE; // Start with the highest possible score.
-            for (int r = 0; r < b.length; r += 2) {
-                for (int c = 0; c < b[r].length; c += 2) {
+            for (int r = 0; r <= 4; r += 2) {
+                for (int c = 0; c <= 4; c += 2) {
                     if (b[r][c] == ' ') {
                         b[r][c] = 'X';
                         // Call minimax again to see what the AI would do next.
